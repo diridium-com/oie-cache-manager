@@ -26,7 +26,7 @@ Tag a commit on `master` whose CI run passed.
 git tag vX.Y.Z && git push origin vX.Y.Z
 ```
 
-`.github/workflows/release.yml` builds and tests against the OIE release matching the POM's `mc.version` and stages a **draft** release holding the unsigned `oie-cache-manager-X.Y.Z.zip` and its `.sha256` sidecar. CI never publishes it. It refuses a tag whose release is already published, so a re-run cannot put the unsigned zip over the signed one.
+`.github/workflows/release.yml` builds and tests against the OIE release matching the POM's `mc.version` and stages a **draft** release holding the unsigned `oie-cache-manager-X.Y.Z.zip` and its `.sha256` sidecar. CI never publishes it. It refuses a tag whose release is already published. It does not refuse a tag whose release is still a draft. Once the signed files are on the draft, don't re-run this workflow: a re-run puts the unsigned zip back.
 
 If the release job fails, or the draft turns out wrong before anyone publishes it, delete the draft and the tag and tag again. Nobody has an unpublished version, so it keeps its number:
 
@@ -41,7 +41,7 @@ A clone that already fetched the old tag keeps it, so on the signing machine fet
 
 ## 3. Build the signed zip
 
-Check out the tag on the machine with the YubiKey, and make sure the checkout is exactly the tag, with no local changes, so the signed zip is built from what CI tested:
+Check out the tag on the machine that will run the signing build. At Diridium that is the dev VM. The YubiKey is forwarded to it only for the length of the build, and the YubiKey's owner runs the build and types the PIN. Make sure the checkout is exactly the tag, with no local changes, so the signed zip is built from what CI tested:
 
 ```bash
 git fetch --tags --force && git checkout vX.Y.Z
@@ -49,7 +49,7 @@ git status --porcelain                 # must print nothing
 git describe --exact-match --tags      # must print vX.Y.Z
 ```
 
-If its local Maven repository does not have the engine jars for this `mc.version` yet, run `./scripts/install-engine-jars.sh` first. The `signing` profile needs `yubikey-pkcs11.cfg` (start from `yubikey-pkcs11.cfg.example`) and `certchain.pem` in the repo root. Both are gitignored. From the repo root:
+If that machine's local Maven repository does not have the engine jars for this `mc.version` yet, run `./scripts/install-engine-jars.sh` first. The `signing` profile needs `yubikey-pkcs11.cfg` (start from `yubikey-pkcs11.cfg.example`) and `certchain.pem` in the repo root. Both are gitignored. From the repo root:
 
 ```bash
 read -rs PIN
@@ -57,7 +57,7 @@ mvn clean package -Psigning -Dsigning.storepass="$PIN"
 unset PIN
 ```
 
-`read -s` takes the PIN without echoing it or leaving it in your shell history. The variable isn't exported, so only Maven gets the PIN, not the processes the build starts (npm, and the install scripts it runs).
+`read -s` takes the PIN without echoing it or leaving it in your shell history. The PIN signs nothing without the physical YubiKey.
 
 The signed zip is `package/target/oie-cache-manager-X.Y.Z.zip`. Run the commands below and in step 4 from `package/target/`.
 
