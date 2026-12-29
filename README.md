@@ -41,6 +41,34 @@ var state = $g('zip2').lookup(zip);
 
 The first call for a given key queries the database. Subsequent calls return from memory.
 
+### Redeploy All and the Global Deploy script
+
+**Redeploy All** clears the global map if **Settings > Server > Clear global map on redeploy** is **Yes**, which is the default. Each cache has an entry in that map, so `$g('zip2')` then returns `null` and lookups fail. The cached data is not lost. Plugin versions after 1.3.0 put the entries back before any channel deploys.
+
+You need the script below in two cases:
+
+- The plugin is version 1.3.0 or earlier, and any channel looks values up.
+- Your Global Deploy script looks values up itself, with any version of the plugin. The engine runs that script before the plugin puts the entries back.
+
+In the Administrator, open **Channels > Edit Global Scripts**, choose the **Deploy** script, and paste this above everything already there. Code below a `return;` does not run.
+
+```javascript
+// Puts OIE Cache Manager lookups back in the global map. Keep it at the top of the Global Deploy script.
+// Script version 1.1.0 (2026-12-29): if the plugin isn't loaded, log a warning and run the rest of the script.
+// Script version 1.0.0 (2026-12-29): first version.
+try {
+    var caches = Packages.com.diridium.oie.cache.CacheManager.getInstance().getAllStatistics();
+    for (var i = 0; i < caches.size(); i++) {
+        var name = caches.get(i).getName();
+        if (globalMap.get(name) == null) {
+            globalMap.put(name, new Packages.com.diridium.oie.cache.CacheLookup(name));
+        }
+    }
+} catch (e) {
+    logger.warn('OIE Cache Manager lookups were not put back in the global map: ' + e);
+}
+```
+
 ## Permissions
 
 The plugin registers two permissions, **View Caches** (definitions, statistics,
@@ -84,7 +112,7 @@ unset PIN
 
 ### End-to-end tests
 
-`e2e/run.py` installs a built zip into the released OIE engine through the engine's own installer and checks the plugin on a real database: a fresh install and restarts (the table is created once, a missing `max_connections` column is added once, and the duplicate index on `name` that releases up to 1.3.0 left on MySQL, PostgreSQL and SQL Server is dropped once), an upgrade from each release in `e2e/upgrade-sources.txt` (a release built for an older engine runs on that engine first, from `e2e/engines.txt`, and the engine is upgraded under it), and the features (Test Connection and Test Query, saving, editing and deleting a definition, a channel's `$g('name').lookup(key)` calls, statistics, the inspector, refresh and a restart). Each cache reads a lookup table on the same database server through that database's driver. CI runs it on every push and pull request against Derby, PostgreSQL, MySQL, SQL Server (jTDS and Microsoft drivers) and Oracle, with the engine on Java 17 and on Java 21. While a release targets an engine that isn't published yet, CI runs it on the POM's `mc.version` engine with `--label-as`, which installs copies of the zips whose `plugin.xml` names that engine instead.
+`e2e/run.py` installs a built zip into the released OIE engine through the engine's own installer and checks the plugin on a real database: a fresh install and restarts (the table is created once, a missing `max_connections` column is added once, and the duplicate index on `name` that releases up to 1.3.0 left on MySQL, PostgreSQL and SQL Server is dropped once), an upgrade from each release in `e2e/upgrade-sources.txt` (a release built for an older engine runs on that engine first, from `e2e/engines.txt`, and the engine is upgraded under it), and the features (Test Connection and Test Query, saving, editing and deleting a definition, a channel's `$g('name').lookup(key)` calls, statistics, the inspector, refresh, Redeploy All and a restart). Each cache reads a lookup table on the same database server through that database's driver. CI runs it on every push and pull request against Derby, PostgreSQL, MySQL, SQL Server (jTDS and Microsoft drivers) and Oracle, with the engine on Java 17 and on Java 21. While a release targets an engine that isn't published yet, CI runs it on the POM's `mc.version` engine with `--label-as`, which installs copies of the zips whose `plugin.xml` names that engine instead.
 
 It needs Java 17 or later, Docker for every database but Derby, and the distribution tarball of the engine the zip is built for (the `mirthVersion` in its `plugin.xml`):
 

@@ -5,6 +5,7 @@ package com.diridium.oie.cache;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.mirth.connect.model.ServerEventContext;
 import com.mirth.connect.server.util.GlobalVariableStore;
 
 import org.junit.jupiter.api.AfterEach;
@@ -72,6 +73,42 @@ class CacheManagerGlobalStoreTest {
 
         assertNotNull(second);
         assertNotSame(first, second, "Re-registration should create a new CacheLookup instance");
+    }
+
+    @Test
+    void deploy_putsBackLookupsTheEngineCleared() {
+        cacheManager.registerCache(createDefinition("cache-a"));
+        cacheManager.registerCache(createDefinition("cache-b"));
+        globalStore.clear();
+
+        new CacheChannelPlugin().deploy((ServerEventContext) null);
+
+        assertInstanceOf(CacheLookup.class, globalStore.get("cache-a"));
+        assertInstanceOf(CacheLookup.class, globalStore.get("cache-b"));
+    }
+
+    @Test
+    void deploy_leavesExistingEntriesAlone() {
+        cacheManager.registerCache(createDefinition("cache-a"));
+        cacheManager.registerCache(createDefinition("cache-b"));
+        var lookup = globalStore.get("cache-a");
+        globalStore.put("cache-b", "set by a channel");
+
+        new CacheChannelPlugin().deploy((ServerEventContext) null);
+
+        assertSame(lookup, globalStore.get("cache-a"));
+        assertEquals("set by a channel", globalStore.get("cache-b"));
+    }
+
+    @Test
+    void deploy_doesNotBringBackAnUnregisteredCache() {
+        var def = createDefinition("zip");
+        cacheManager.registerCache(def);
+        cacheManager.unregisterCache(def.getId());
+
+        new CacheChannelPlugin().deploy((ServerEventContext) null);
+
+        assertNull(globalStore.get("zip"));
     }
 
     private CacheDefinition createDefinition(String name) {

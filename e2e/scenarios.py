@@ -109,6 +109,26 @@ def deploy_and_look_up(r, api, engine, cid, when):
             got or f"deploy HTTP {status} {text[:300]}")
 
 
+def redeploy_all_and_look_up(r, api, engine, definition_id):
+    """Redeploy All clears the global map, the lookup handles with it. The lookups must work again, and the cached
+    entries must be the same ones: an entry loaded again would have a new load time."""
+    def entries():
+        found = [c.fields(e) for e in
+                 api.xml("GET", f"{c.EXT}/definitions/{definition_id}/snapshot").iter("cacheEntry")]
+        return {f.get("key"): (f.get("value"), f.get("loadedAtMillis")) for f in found}
+
+    clears = c.fields(api.xml("GET", "/server/settings")).get("clearGlobalMap")
+    r.check("the engine clears the global map on Redeploy All, its default", clears == "true", clears)
+    before = entries()
+    since = len(engine.log())
+    status, text = api.request("POST", "/channels/_redeployAll", query={"returnErrors": "true"})
+    got = wait_for_lookup(engine, since) if status in (200, 204) else None
+    r.check("after Redeploy All: the channel's lookups return the source values", got == c.EXPECTED_LOOKUPS,
+            got or f"HTTP {status} {text[:300]}")
+    after = entries()
+    r.check("Redeploy All keeps the cached entries", before and after == before, f"{before} -> {after}")
+
+
 # ---------- scenarios
 
 def fresh(r, engine, db, name, settings, new_zip):
@@ -245,6 +265,7 @@ def features(r, engine, db, name, settings, new_zip):
     status, text = api.request("POST", f"{c.EXT}/definitions/{d['id']}/refresh")
     r.check("refresh succeeds", status in (200, 204), f"HTTP {status} {text[:300]}")
     deploy_and_look_up(r, api, engine, cid, "after refresh")
+    redeploy_all_and_look_up(r, api, engine, d["id"])
 
     engine.stop()
     if db.kind == "derby":
