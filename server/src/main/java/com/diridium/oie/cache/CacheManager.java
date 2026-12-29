@@ -102,8 +102,8 @@ public final class CacheManager {
      * Build (or rebuild) a Guava LoadingCache for the given definition.
      * Takes a defensive copy so the caller cannot mutate the stored definition.
      * All per-cache state is constructed locally first, then swapped in atomically
-     * via a single {@code registrations.put}. The old pool is closed after the swap
-     * so in-flight queries on existing connections can complete.
+     * via a single {@code registrations.put}. The old pool is closed right after the swap,
+     * which cuts off queries still running on it: those lookups fail.
      */
     public void registerCache(CacheDefinition definition) {
         var def = definition.copy();
@@ -147,8 +147,8 @@ public final class CacheManager {
         nameToId.put(def.getName(), def.getId());
         GlobalVariableStore.getInstance().put(def.getName(), new CacheLookup(def.getName()));
 
-        // Close old pool AFTER the new registration is visible,
-        // so in-flight queries that already obtained the old pool reference can finish
+        // Close the old pool only once the new registration is visible, so new lookups never get a closed pool.
+        // Queries still running on the old pool are cut off.
         if (old != null) {
             closePoolQuietly(old.pool);
         }
@@ -466,8 +466,8 @@ public final class CacheManager {
 
     /**
      * Execute the parameterized query against the external database.
-     * Uses the pool captured by the CacheLoader closure, so in-flight queries
-     * are not affected by concurrent re-registration.
+     * Uses the pool captured by the CacheLoader closure. Re-registering the cache
+     * closes that pool, and a query still running on it fails.
      * Returns null if no row matches (Guava will translate this to InvalidCacheLoadException).
      */
     private String queryExternalDatabase(HikariDataSource pool, CacheDefinition definition, String key) throws Exception {

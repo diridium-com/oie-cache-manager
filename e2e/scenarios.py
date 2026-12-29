@@ -266,6 +266,9 @@ def features(r, engine, db, name, settings, new_zip):
     r.check("refresh succeeds", status in (200, 204), f"HTTP {status} {text[:300]}")
     deploy_and_look_up(r, api, engine, cid, "after refresh")
     redeploy_all_and_look_up(r, api, engine, d["id"])
+    api.xml("PUT", f"{c.EXT}/definitions/{d['id']}", c.definition_xml(d))
+    left = list(api.xml("GET", f"{c.EXT}/definitions/{d['id']}/snapshot").iter("cacheEntry"))
+    r.check("saving the definition empties the cache", not left, f"{len(left)} entries")
 
     engine.stop()
     if db.kind == "derby":

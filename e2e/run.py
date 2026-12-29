@@ -10,8 +10,9 @@ Databases: derby, postgres, mysql, sqlserver (jTDS driver), sqlserver-ms (Micros
 Needs Java 17 (JAVA_HOME or --java-home) for the engine and Docker for every database but Derby.
 --work must not exist yet; the run leaves each engine and its logs there.
 
-Scenarios: fresh (the migrator), one upgrade per entry in upgrade-sources.txt, and features (the
-plugin used the way an administrator and a channel use it). An upgrade from a release built for an
+Scenarios: fresh (the migrator), one upgrade per entry in upgrade-sources.txt, features (the
+plugin used the way an administrator and a channel use it), and on Derby rbac (the release in rbac-source.txt
+installed alongside, and what each role may do). An upgrade from a release built for an
 older engine starts on that engine, whose tarball engines.txt names, and upgrades the engine before
 installing the zip under test. Each download is checked against its pinned SHA-256. --download-cache (or
 E2E_DOWNLOAD_CACHE) names folders, separated by os.pathsep, to take those files from before downloading them;
@@ -31,6 +32,7 @@ import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import rbac  # noqa: E402
 import scenarios  # noqa: E402
 from databases import KINDS, Database  # noqa: E402
 from downloads import cache_folders, fetch, sources  # noqa: E402
@@ -44,7 +46,8 @@ def main():
     parser.add_argument("--tarball", required=True, help="the OIE distribution, oie_unix_<version>.tar.gz")
     parser.add_argument("--work", required=True, help="a directory that does not exist yet")
     parser.add_argument("--java-home", default=os.environ.get("JAVA_HOME"))
-    parser.add_argument("--scenarios", default="all", help="comma separated: fresh, upgrade-<version>, features")
+    parser.add_argument("--scenarios", default="all",
+                        help="comma separated: fresh, upgrade-<version>, features, rbac (derby only)")
     parser.add_argument("--label-as", help="install the zips relabelled for this engine version")
     parser.add_argument("--download-cache", default=os.environ.get("E2E_DOWNLOAD_CACHE"),
                         help=f"folders to take downloads from first, separated by '{os.pathsep}'; "
@@ -57,6 +60,10 @@ def main():
         plan.append((f"upgrade-{version}", scenarios.upgrade, {"digest": digest, "url": url,
                                                               "file": f"oie-cache-manager-{version}.zip"}))
     plan.append(("features", scenarios.features, {}))
+    if args.db == "derby":   # permissions don't depend on the database
+        for version, digest, url in sources("rbac-source.txt"):
+            plan.append(("rbac", rbac.rbac, {"arg": "rbac_zip", "digest": digest, "url": url,
+                                             "file": f"rbac-{version}.zip"}))
     if args.scenarios != "all":
         wanted = set(args.scenarios.split(","))
         unknown = wanted - {p[0] for p in plan}
@@ -105,8 +112,9 @@ def main():
             try:
                 kwargs = {"new_zip": new_zip}
                 if "url" in extra:
-                    kwargs["old_zip"] = labelled(fetch(extra["url"], extra["digest"],
-                                                       os.path.join(args.work, "downloads", extra["file"]), caches))
+                    zip_path = fetch(extra["url"], extra["digest"],
+                                     os.path.join(args.work, "downloads", extra["file"]), caches)
+                    kwargs[extra.get("arg", "old_zip")] = labelled(zip_path)
                 dbname = "cm_" + name.replace("-", "_").replace(".", "_")
                 settings = db.create(dbname)
                 first, home = pristine, os.path.join(args.work, name, "oie")
