@@ -15,5 +15,7 @@ certchain.pem
 webadmin/node_modules/
 webadmin/web/plugin.js
 
-# Python bytecode from running the e2e tests locally
+# End-to-end tests (e2e/), and CI's caches of their downloads
 __pycache__/
+.e2e-downloads/
+.oie-dist/

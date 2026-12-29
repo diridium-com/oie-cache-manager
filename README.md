@@ -93,7 +93,9 @@ python3 e2e/run.py --db postgres --zip package/target/oie-cache-manager-<version
     --tarball target/oie-dist/oie_unix_<x_y_z>.tar.gz --work /path/that/does/not/exist/yet
 ```
 
-The tarball is named for its engine version, `oie_unix_4_7_0.tar.gz` for 4.7.0. When that engine is the POM's `mc.version`, `./scripts/install-engine-jars.sh` leaves its tarball in `target/oie-dist/`, where a full `mvn clean` deletes it. For a zip built for an engine that isn't published yet, use the `mc.version` tarball and add `--label-as <mc.version>`, as CI does.
+The tarball is named for its engine version, `oie_unix_4_7_0.tar.gz` for 4.7.0. When that engine is the POM's `mc.version`, `./scripts/install-engine-jars.sh` leaves its tarball in `target/oie-dist/`, where a full `mvn clean` deletes it. To keep it, set `OIE_DIST_CACHE` to a folder outside `target/` before running that script, and give the tarball's path in that folder as `--tarball`. For a zip built for an engine that isn't published yet, use the `mc.version` tarball and add `--label-as <mc.version>`, as CI does.
+
+The upgrade scenarios also need older engines, listed in `e2e/engines.txt`, and earlier releases of the plugin, listed in `e2e/upgrade-sources.txt`. `run.py` downloads them on every run and checks each one against the SHA-256 on its line. To download them only once, pass `--download-cache <folder>` or set `E2E_DOWNLOAD_CACHE`: `run.py` uses a file that is already in the folder, and downloads a missing one into it. Both accept several folders, separated by `:` (`;` on Windows). `run.py` looks in all of them and downloads into the first. CI fills its cache with `python3 e2e/prefetch.py .e2e-downloads` and keeps it between runs.
 
 ## Documentation
 
