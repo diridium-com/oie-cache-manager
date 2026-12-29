@@ -121,7 +121,7 @@ unset PIN
 - **Features**: Test Connection and Test Query, saving, editing and deleting a definition, a channel's `$g('name').lookup(key)` calls, statistics, the inspector, refresh, Redeploy All and a restart.
 - **rbac**, on Derby only: the role-based-access-control release in `e2e/rbac-source.txt` is installed alongside, and each role is checked for what it may do.
 
-Each cache reads a lookup table on the same database server through that database's driver. CI runs it on every push and pull request against Derby, PostgreSQL, MySQL, SQL Server (jTDS and Microsoft drivers) and Oracle, with the engine on Java 17 and on Java 21. While a release targets an engine that isn't published yet, CI runs the tests on the POM's `mc.version` engine with `--label-as`, which installs copies of the zips with `plugin.xml` changed to name the `mc.version` engine.
+Each cache reads a lookup table on the same database server through that database's driver. CI runs it on every push to `master` and every pull request, against Derby, PostgreSQL, MySQL, SQL Server (jTDS and Microsoft drivers) and Oracle, with the engine on Java 17 and on Java 21. While a release targets an engine that isn't published yet, CI runs the tests on the POM's `mc.version` engine with `--label-as`, which installs copies of the zips with `plugin.xml` changed to name the `mc.version` engine.
 
 It needs Java 17 or later, Docker for every database but Derby, and the distribution tarball of the engine the zip is built for (the `mirthVersion` in its `plugin.xml`):
 

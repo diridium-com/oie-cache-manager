@@ -60,7 +60,8 @@ public class CacheServerPlugin implements ServicePlugin {
     public ExtensionPermission[] getExtensionPermissions() {
         // Operation names are derived by reflection so an operation added to the
         // servlet interface later cannot ship unregistered. The settings-tab
-        // composite task name lets RBAC hide the tab from users without view.
+        // composite task name lets RBAC hide the tab from users without view,
+        // and the save one lets it show the web panel's buttons to users with manage.
         return new ExtensionPermission[] {
                 new ExtensionPermission(
                         CacheServletInterface.PLUGIN_NAME,
@@ -78,7 +79,10 @@ public class CacheServerPlugin implements ServicePlugin {
                         "Create, edit, delete, refresh, and test cache definitions",
                         OperationUtil.getOperationNamesForPermission(
                                 CachePermissions.MANAGE, CacheServletInterface.class),
-                        new String[0])
+                        new String[] {
+                                TaskConstants.SETTINGS_KEY_PREFIX + CacheServletInterface.PLUGIN_NAME
+                                        + "/" + TaskConstants.SETTINGS_SAVE
+                        })
         };
     }
 
