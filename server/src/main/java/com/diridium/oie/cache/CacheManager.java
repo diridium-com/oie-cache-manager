@@ -170,6 +170,22 @@ public final class CacheManager {
     }
 
     /**
+     * Put back the {@link CacheLookup} of every registered cache whose name is missing from the global map.
+     * An existing entry under that name is left alone, whatever it is.
+     */
+    public void restoreLookups() {
+        var globalMap = GlobalVariableStore.getInstance().globalVariableMap;
+        for (var name : nameToId.keySet()) {
+            var lookup = new CacheLookup(name);
+            // Unregistering or renaming removes the name before the lookup, so if that ran meanwhile, take back
+            // this lookup, and only this one: the name may already belong to a new cache.
+            if (globalMap.putIfAbsent(name, lookup) == null && !nameToId.containsKey(name)) {
+                globalMap.remove(name, lookup);
+            }
+        }
+    }
+
+    /**
      * Look up a value by cache name. Resolves name → ID, then delegates to {@link #get}.
      */
     public String getByName(String name, String key) throws Exception {

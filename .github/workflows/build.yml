@@ -161,7 +161,7 @@ jobs:
   # user would, and runs the scenarios in e2e/run.py: fresh install (the migrator), an
   # upgrade from each release in e2e/upgrade-sources.txt, and the
   # features (definitions, a channel's lookups, statistics, the inspector, refresh,
-  # restart, delete). One job per database and Java: the engine runs on 17 and on 21, the
+  # Redeploy All, restart, delete). One job per database and Java: the engine runs on 17 and on 21, the
   # Java the OIE 4.7.0 installers bundle.
   e2e:
     needs: build
