@@ -22,6 +22,11 @@ on:
 permissions:
   contents: read
 
+# -C makes every Maven run, the engine-jar install script's included, fail on a
+# checksum mismatch instead of only warning.
+env:
+  MAVEN_ARGS: -C
+
 jobs:
   # Tests on 17 and on 21, the Java the OIE 4.7.0 installers bundle. Both compile to Java 17 (<release>17).
   build:
@@ -40,7 +45,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up JDK ${{ matrix.java }}
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
@@ -132,7 +137,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .e2e-downloads
-          key: e2e-downloads-${{ hashFiles('e2e/engines.txt', 'e2e/upgrade-sources.txt') }}
+          key: e2e-downloads-${{ hashFiles('e2e/engines.txt', 'e2e/upgrade-sources.txt', 'e2e/rbac-source.txt') }}
 
       # run.py downloads whatever the cache lacks, so a failed download here is a warning, not a failed build.
       # A cached file that doesn't match its pin fails the e2e jobs too, until the cache entry is deleted.
@@ -161,7 +166,8 @@ jobs:
   # user would, and runs the scenarios in e2e/run.py: fresh install (the migrator), an
   # upgrade from each release in e2e/upgrade-sources.txt, and the
   # features (definitions, a channel's lookups, statistics, the inspector, refresh,
-  # Redeploy All, restart, delete). One job per database and Java: the engine runs on 17 and on 21, the
+  # Redeploy All, restart, delete), and on Derby the plugin with rbac
+  # (e2e/rbac-source.txt) installed alongside. One job per database and Java: the engine runs on 17 and on 21, the
   # Java the OIE 4.7.0 installers bundle.
   e2e:
     needs: build
@@ -176,7 +182,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up JDK ${{ matrix.java }}
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
@@ -207,7 +213,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .e2e-downloads
-          key: e2e-downloads-${{ hashFiles('e2e/engines.txt', 'e2e/upgrade-sources.txt') }}
+          key: e2e-downloads-${{ hashFiles('e2e/engines.txt', 'e2e/upgrade-sources.txt', 'e2e/rbac-source.txt') }}
 
       - name: Download the plugin zip
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 
 """Puts every file the e2e scenarios download into a cache folder, each checked against its pinned SHA-256:
-the older engines in engines.txt and the releases in upgrade-sources.txt. A file already there is checked,
-not downloaded again. CI runs this once per workflow run and keeps the folder between runs.
+the older engines in engines.txt and the releases in upgrade-sources.txt and rbac-source.txt. A file already there
+is checked, not downloaded again. CI runs this once per workflow run and keeps the folder between runs.
 
     python3 e2e/prefetch.py <cache folder>[<os.pathsep><more folders>...]
 
@@ -22,7 +22,7 @@ def main():
     caches = cache_folders(sys.argv[1]) if len(sys.argv) == 2 else []
     if not caches:
         sys.exit(__doc__)
-    for name in ("engines.txt", "upgrade-sources.txt"):
+    for name in ("engines.txt", "upgrade-sources.txt", "rbac-source.txt"):
         for _version, digest, url in sources(name):
             fetch(url, digest, None, caches)
 

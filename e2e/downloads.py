@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: Copyright 2026 Diridium Technologies Inc.
 # SPDX-License-Identifier: MPL-2.0
 
-"""The files the e2e scenarios download: older engines (engines.txt) and earlier releases (upgrade-sources.txt).
+"""The files the e2e scenarios download: older engines (engines.txt), earlier releases (upgrade-sources.txt)
+and rbac (rbac-source.txt).
 Each is checked against the SHA-256 pinned beside it.
 
 Cache folders are looked in first, by the file's name, so a file is fetched once rather than on every run. CI keeps
