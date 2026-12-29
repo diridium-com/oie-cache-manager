@@ -13,7 +13,9 @@ Needs Java 17 (JAVA_HOME or --java-home) for the engine and Docker for every dat
 Scenarios: fresh (the migrator), one upgrade per entry in upgrade-sources.txt, and features (the
 plugin used the way an administrator and a channel use it). An upgrade from a release built for an
 older engine starts on that engine, whose tarball engines.txt names, and upgrades the engine before
-installing the zip under test. Each download is checked against its pinned SHA-256.
+installing the zip under test. Each download is checked against its pinned SHA-256. --download-cache (or
+E2E_DOWNLOAD_CACHE) names folders, separated by os.pathsep, to take those files from before downloading them;
+a download is stored in the first (e2e/downloads.py). CI fills one with e2e/prefetch.py and keeps it between runs.
 
 --label-as VERSION installs copies of the zips whose plugin.xml says mirthVersion VERSION, for a
 release built for an engine that isn't published yet: CI then runs it on the engine it compiles
@@ -22,43 +24,17 @@ Exit status 1 if any check failed.
 """
 
 import argparse
-import hashlib
 import os
 import sys
 import time
 import traceback
-import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import scenarios  # noqa: E402
 from databases import KINDS, Database  # noqa: E402
+from downloads import cache_folders, fetch, sources  # noqa: E402
 from engine import Engine, mirth_version, relabel, unpack  # noqa: E402
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-
-
-def sources(name):
-    """The lines of a sources file: (version, SHA-256, URL) each."""
-    found = []
-    with open(os.path.join(HERE, name), encoding="utf-8") as f:
-        for line in f:
-            line = line.split("#", 1)[0].strip()
-            if line:
-                version, digest, url = line.split()
-                found.append((version, digest, url))
-    return found
-
-
-def download(url, digest, dest):
-    with urllib.request.urlopen(url, timeout=300) as resp:
-        data = resp.read()
-    got = hashlib.sha256(data).hexdigest()
-    if got != digest:
-        raise RuntimeError(f"{url}: SHA-256 {got} does not match the pinned {digest}")
-    with open(dest, "wb") as f:
-        f.write(data)
-    return dest
 
 
 def main():
@@ -70,7 +46,11 @@ def main():
     parser.add_argument("--java-home", default=os.environ.get("JAVA_HOME"))
     parser.add_argument("--scenarios", default="all", help="comma separated: fresh, upgrade-<version>, features")
     parser.add_argument("--label-as", help="install the zips relabelled for this engine version")
+    parser.add_argument("--download-cache", default=os.environ.get("E2E_DOWNLOAD_CACHE"),
+                        help=f"folders to take downloads from first, separated by '{os.pathsep}'; "
+                             "a download is stored in the first")
     args = parser.parse_args()
+    caches = cache_folders(args.download_cache)
 
     plan = [("fresh", scenarios.fresh, {})]
     for version, digest, url in sources("upgrade-sources.txt"):
@@ -108,7 +88,7 @@ def main():
             if version not in older_engines:
                 raise RuntimeError(f"no tarball for OIE {version} in e2e/engines.txt")
             digest, url = older_engines[version]
-            tarball = download(url, digest, os.path.join(args.work, "downloads", os.path.basename(url)))
+            tarball = fetch(url, digest, os.path.join(args.work, "downloads", os.path.basename(url)), caches)
             older_pristines[version] = unpack(tarball, os.path.join(args.work, f"pristine-{version}"))
         return older_pristines[version]
 
@@ -125,8 +105,8 @@ def main():
             try:
                 kwargs = {"new_zip": new_zip}
                 if "url" in extra:
-                    kwargs["old_zip"] = labelled(download(extra["url"], extra["digest"],
-                                                          os.path.join(args.work, "downloads", extra["file"])))
+                    kwargs["old_zip"] = labelled(fetch(extra["url"], extra["digest"],
+                                                       os.path.join(args.work, "downloads", extra["file"]), caches))
                 dbname = "cm_" + name.replace("-", "_").replace(".", "_")
                 settings = db.create(dbname)
                 first, home = pristine, os.path.join(args.work, name, "oie")
