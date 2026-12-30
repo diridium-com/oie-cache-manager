@@ -19,10 +19,10 @@ This was measured on 1.3.0 with OIE 4.7.0 and a PostgreSQL lookup table: four ch
 ## Known limits
 
 - Lookups have no query timeout (issue #19).
-- With the jTDS driver, the startup table check searches every schema in the engine's database (issue #24).
+- With the jTDS driver, the startup checks on the plugin's table don't name a schema (issue #24).
 
 ## Not covered by the tests
 
 - A cache deleted or renamed while a deploy is putting its entry back.
 - The role-based-access-control plugin (rbac) on databases other than Derby. The permission checks run before the plugin's code and do not depend on the database.
-- Lookups, and the settings tab being hidden, with rbac installed.
+- Lookups, and which tabs and buttons a role sees, with rbac installed.

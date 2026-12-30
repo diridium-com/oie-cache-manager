@@ -3,6 +3,7 @@
 
 package com.diridium.oie.cache;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -64,5 +65,14 @@ class CacheServerPluginPermissionsTest {
                 + "/" + TaskConstants.SETTINGS_REFRESH;
         assertTrue(List.of(view.getTaskNames()).contains(expectedTask),
                 "view should gate the settings tab via " + expectedTask);
+    }
+
+    @Test
+    void managePermissionCarriesTheTaskTheWebPanelAsksAbout() {
+        var perms = new CacheServerPlugin().getExtensionPermissions();
+        var manage = find(perms, CachePermissions.MANAGE);
+
+        // cache-panel.jsx: checkTask('settings_OIE Cache Manager', 'doSave')
+        assertArrayEquals(new String[] { "settings_OIE Cache Manager/doSave" }, manage.getTaskNames());
     }
 }

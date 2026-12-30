@@ -53,7 +53,7 @@ public class CacheMigrator extends Migrator {
                 log.info("Dropped the duplicate index on cache_definition.name");
             }
         } catch (Exception e) {
-            log.error("Cache definition table migration failed: {}", e.getMessage(), e);
+            log.error("Creating or updating the cache definition table failed: {}", e.getMessage(), e);
         }
     }
 
